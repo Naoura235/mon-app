@@ -4,7 +4,7 @@
 
 // 👉 Version de l'application (SemVer : MAJEUR.MINEUR.CORRECTIF).
 //    À incrémenter à chaque release, en même temps que le CHANGELOG ci-dessous.
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 
 // 👉 Marqueurs remplacés par scripts/deploy.sh AU MOMENT DU DÉPLOIEMENT.
 //    Ne les modifie jamais à la main : en local, ils restent tels quels.
@@ -15,6 +15,7 @@ const BUILD_INFO = {
 };
 
 const CHANGELOG = [
+  {version: "1.1.0", date: "2026-12-04", text: "Nouveau panneau Réseau : statut en ligne, type de connexion, latence." },
   { version: "1.0.0", date: "2026-12-03", text: "Première version : accueil, infos de déploiement, thème clair/sombre, mini-jeu." },
 ];
 
@@ -126,11 +127,47 @@ function renderChangelog() {
     .map((e) => `<li><span class="tag">v${e.version}</span> <span class="muted">${e.date}</span> — ${e.text}</li>`)
     .join("");
 }
+// ---------- 6. Panneau réseau (branche feature/reseau) ----------
+function initNetwork() {
+  const statusEl = $("#net-status");
+  const renderStatus = () => {
+    statusEl.textContent = navigator.onLine ? "🟢 En ligne" : "🔴 Hors ligne";
+  };
+  window.addEventListener("online", renderStatus);   // réagit en direct
+  window.addEventListener("offline", renderStatus);  // (coupe ton wifi pour tester)
+  renderStatus();
 
+  // API Network Information : dispo sur Chrome/Edge, pas sur Firefox/Safari
+  const conn = navigator.connection;
+  $("#net-type").textContent = conn ? `${conn.effectiveType} (~${conn.downlink} Mb/s)` : "non disponible";
+
+  $("#net-ping").addEventListener("click", async () => {
+    const out = $("#net-latency");
+    if (location.protocol === "file:") {
+      out.textContent = "indispo en file://";
+      return;
+    }
+    out.textContent = "mesure…";
+    try {
+      const samples = [];
+      for (let i = 0; i < 5; i++) {
+        const t0 = performance.now();
+        await fetch(`${location.pathname}?ping=${Date.now()}`, { method: "HEAD", cache: "no-store" });
+        samples.push(performance.now() - t0);
+      }
+      const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+      out.textContent = `${Math.round(avg)} ms (moy. sur 5)`;
+    } catch (error) {
+      out.textContent = "échec de la mesure";
+      console.error(error);
+    }
+  });
+}
 // ---------- Démarrage ----------
 renderVersion();
 startUptime();
 initTheme();
 initGame();
 renderChangelog();
+initNetwork();
 console.log(`%c Mon App v${APP_VERSION} `, "background:#6366f1;color:#fff;border-radius:4px;padding:2px 6px");
