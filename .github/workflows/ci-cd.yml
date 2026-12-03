@@ -1,0 +1,79 @@
+# =============================================================
+# Pipeline CI/CD — .github/workflows/ci-cd.yml
+#   - Pull Request vers main  -> CI uniquement (tests)
+#   - Push / merge sur main   -> CI puis CD (déploiement EC2)
+# =============================================================
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:          # bouton "Run workflow" dans l'onglet Actions
+
+permissions:
+  contents: read              # moindre privilège : lecture seule du dépôt
+
+jobs:
+  # ---------------------------------------------------------- CI
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Lint HTML (htmlhint)
+        run: npx --yes htmlhint@1 "public/**/*.html"
+
+      - name: Tests du projet
+        run: bash tests/check.sh
+
+  # ---------------------------------------------------------- CD
+  deploy:
+    name: Deploy EC2
+    needs: test               # ne démarre que si "test" est vert
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: production        # secrets de prod + historique des déploiements
+      url: http://${{ vars.EC2_HOST }}
+    concurrency:
+      group: production       # jamais deux déploiements en même temps
+      cancel-in-progress: false
+    steps:
+      - name: Préparer la clé SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Déployer sur le serveur (fetch + reset + deploy.sh)
+        env:
+          TARGET: ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$TARGET" bash -s <<EOF
+            set -euo pipefail
+            cd ~/mon-app
+            git fetch --quiet origin main
+            git checkout --quiet main
+            git reset --hard "$GITHUB_SHA"   # exactement le commit testé
+            bash scripts/deploy.sh production
+          EOF
+
+      - name: Smoke test (le bon commit est en ligne)
+        run: |
+          sleep 3
+          curl -fsS "http://${{ vars.EC2_HOST }}/" | grep -q "<title>"
+          curl -fsS "http://${{ vars.EC2_HOST }}/js/app.js" | grep -q "${GITHUB_SHA::7}"
+          echo "✅ Le commit ${GITHUB_SHA::7} est en ligne"
