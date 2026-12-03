@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon App DevOps</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span aria-hidden="true">⚙️</span> Mon App DevOps</div>
+    <button id="theme-toggle" class="btn btn-ghost" type="button">🌙 Sombre</button>
+  </header>
+
+  <main class="container">
+    <section class="hero card">
+      <p class="eyebrow">Git · GitHub · EC2 · nginx</p>
+      <h1>Bienvenue sur <span class="accent">Mon App</span></h1>
+      <p class="subtitle">Si tu vois cette page, le déploiement a fonctionné 🎉</p>
+      <div class="version-badge" id="version-badge">v0.0.0</div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>📦 Infos de déploiement</h2>
+        <dl class="info">
+          <dt>Version</dt><dd id="info-version">—</dd>
+          <dt>Environnement</dt><dd id="info-env">—</dd>
+          <dt>Commit</dt><dd id="info-commit">—</dd>
+          <dt>Déployé le</dt><dd id="info-date">—</dd>
+          <dt>Page ouverte depuis</dt><dd id="info-uptime">0 s</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h2>🎯 Devine le nombre</h2>
+        <p>J'ai choisi un nombre entre <strong>1</strong> et <strong>100</strong>.</p>
+        <form id="game-form" class="game-form">
+          <input type="number" id="game-input" min="1" max="100" placeholder="Ton essai" aria-label="Ton essai" required>
+          <button type="submit" class="btn">Tester</button>
+        </form>
+        <p id="game-feedback" class="feedback" aria-live="polite"></p>
+        <p class="muted">Essais : <span id="game-tries">0</span> · Record : <span id="game-best">—</span></p>
+        <button id="game-reset" class="btn btn-ghost" type="button">Nouvelle partie</button>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>📝 Changelog</h2>
+      <ul id="changelog" class="changelog"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">Hands-on Git / GitHub / CI-CD — <span id="footer-version"></span></footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

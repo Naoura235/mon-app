@@ -1,0 +1,31 @@
+/* 1. Variables CSS : un seul endroit pour changer les couleurs */
+:root {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --accent: #6366f1;
+  /* ... */
+}
+
+/* 2. Thème sombre : on redéfinit SEULEMENT les variables.
+      Le JS n'a qu'à poser l'attribut data-theme="dark" sur <html>. */
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --text: #e2e8f0;
+}
+
+/* 3. Mise en page responsive sans media query :
+      autant de colonnes de 280px minimum que l'écran le permet */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+/* 4. Une petite animation sur le badge de version */
+.version-badge { animation: pulse 2.5s ease-in-out infinite; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
