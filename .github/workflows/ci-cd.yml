@@ -72,8 +72,17 @@ jobs:
           EOF
 
       - name: Smoke test (le bon commit est en ligne)
+        env:
+          URL: http://${{ vars.EC2_HOST }}
         run: |
-          sleep 3
-          curl -fsS "http://${{ vars.EC2_HOST }}/" | grep -q "<title>"
-          curl -fsS "http://${{ vars.EC2_HOST }}/js/app.js" | grep -q "${GITHUB_SHA::7}"
-          echo "✅ Le commit ${GITHUB_SHA::7} est en ligne"
+          # --max-time : échoue vite au lieu d'attendre ~2 min ; --retry : tolère un redémarrage
+          CURL="curl -fsS --connect-timeout 5 --max-time 10 --retry 3 --retry-delay 3 --retry-all-errors"
+          if ! $CURL "$URL/" -o /dev/null; then
+            echo "::error::$URL ne répond pas depuis Internet. Port 80 ouvert à 0.0.0.0/0 dans le Security Group ? nginx actif ?"
+            exit 1
+          fi
+          if ! $CURL "$URL/js/app.js" | grep -q "${GITHUB_SHA::7}"; then
+            echo "::error::Le site répond mais ne contient pas le commit ${GITHUB_SHA::7} (deploy.sh pas exécuté ? cache ?)"
+            exit 1
+          fi
+          echo "✅ Le commit ${GITHUB_SHA::7} est en ligne sur $URL"
